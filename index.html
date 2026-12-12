@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Batch recovery demo</title>
+  <style>
+    :root { color-scheme: light; --ink: #182723; --muted: #485e56; --rule: #cad8cb; --paper: #f7f9f3; --accent: #164f3f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.55 system-ui, sans-serif; }
+    main { width: min(100% - 2rem, 62rem); margin: 3rem auto; }
+    header { padding: 0 0 1.7rem; border-bottom: 1px solid var(--rule); }
+    h1 { margin: 0 0 .5rem; font: 600 clamp(2.2rem, 7vw, 4rem)/1.05 Georgia, serif; letter-spacing: -.045em; }
+    h2 { margin: 0 0 .35rem; font-size: 1.25rem; }
+    p { margin: 0; }
+    header p, .note, .status { color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1.5rem 0 1rem; }
+    button { border: 1px solid var(--accent); border-radius: .35rem; padding: .65rem .9rem; font: inherit; font-weight: 600; background: var(--accent); color: white; cursor: pointer; }
+    button:disabled { background: transparent; border-color: var(--rule); color: var(--muted); cursor: default; }
+    button.secondary { color: var(--accent); background: transparent; }
+    :focus-visible { outline: 3px solid #94530e; outline-offset: 3px; }
+    .status { min-height: 3.5rem; margin-bottom: 1rem; }
+    .panels { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1rem; }
+    section { border: 1px solid var(--rule); background: white; border-radius: .6rem; padding: 1.05rem 1.15rem; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; text-align: left; }
+    th, td { padding: .62rem .3rem; border-bottom: 1px solid var(--rule); }
+    th { color: var(--muted); font-size: .85rem; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td:last-child { color: var(--accent); }
+    ol { margin: .55rem 0 0; padding-left: 1.35rem; }
+    li { margin-bottom: .5rem; }
+    footer { margin-top: 1.4rem; font-size: .92rem; }
+    @media (max-width: 42rem) { main { margin-top: 1.75rem; } .panels { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Batch recovery demo</h1>
+      <p>Save a checkpoint, interrupt the run, and see which records are reused when processing resumes.</p>
+    </header>
+    <div class="controls" aria-label="Run controls">
+      <button id="save">Save first batch</button>
+      <button id="interrupt" disabled>Interrupt</button>
+      <button id="resume" disabled>Resume</button>
+      <button id="reset" class="secondary">Reset</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <div class="panels">
+      <section aria-labelledby="records-heading">
+        <h2 id="records-heading">Input records</h2>
+        <table>
+          <thead><tr><th scope="col">Record</th><th scope="col">Partition</th><th scope="col">Status</th></tr></thead>
+          <tbody id="records"></tbody>
+        </table>
+      </section>
+      <section aria-labelledby="history-heading">
+        <h2 id="history-heading">Run history</h2>
+        <ol id="history"></ol>
+      </section>
+    </div>
+    <footer class="note">This browser simulation uses six fabricated records. It models a checkpoint within the page and makes no network requests.</footer>
+  </main>
+  <script>
+    const inputs = [
+      { id: 'N-01', partition: 'North' }, { id: 'N-02', partition: 'North' },
+      { id: 'N-03', partition: 'North' }, { id: 'S-01', partition: 'South' },
+      { id: 'S-02', partition: 'South' }, { id: 'S-03', partition: 'South' }
+    ];
+    const get = id => document.getElementById(id);
+    let saved;
+    let buffered;
+    let replayed;
+    let phase;
+    let history;
+
+    function render(message) {
+      get('status').textContent = message;
+      get('save').disabled = phase !== 'ready';
+      get('interrupt').disabled = phase !== 'running';
+      get('resume').disabled = phase !== 'interrupted';
+      const rows = inputs.map(record => {
+        const status = replayed.has(record.id) ? 'Reused from checkpoint'
+          : saved.has(record.id) ? 'Saved'
+          : buffered === record.id ? 'Buffered' : 'Pending';
+        const row = document.createElement('tr');
+        for (const value of [record.id, record.partition, status]) {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.append(cell);
+        }
+        return row;
+      });
+      get('records').replaceChildren(...rows);
+      const events = history.map(event => {
+        const item = document.createElement('li');
+        item.textContent = event;
+        return item;
+      });
+      get('history').replaceChildren(...events);
+    }
+
+    function reset() {
+      saved = new Set();
+      buffered = null;
+      replayed = new Set();
+      phase = 'ready';
+      history = ['Loaded six sample records across two partitions.'];
+      render('Ready. The checkpoint has no saved records.');
+    }
+
+    get('save').addEventListener('click', () => {
+      if (phase !== 'ready') return;
+      for (const record of inputs.filter(record => record.partition === 'North')) saved.add(record.id);
+      buffered = inputs.find(record => !saved.has(record.id)).id;
+      phase = 'running';
+      history.push('Saved the North partition. One South record is buffered in memory.');
+      render('Three records saved. One buffered record has yet to reach the checkpoint.');
+      get('interrupt').focus();
+    });
+
+    get('interrupt').addEventListener('click', () => {
+      if (phase !== 'running') return;
+      history.push('Interrupted. The worker lost its buffered record, and the checkpoint survived.');
+      buffered = null;
+      phase = 'interrupted';
+      render('Three records remain saved. Resume to retry the unfinished partition.');
+      get('resume').focus();
+    });
+
+    get('resume').addEventListener('click', () => {
+      if (phase !== 'interrupted') return;
+      replayed = new Set(saved);
+      for (const record of inputs) {
+        if (!replayed.has(record.id)) saved.add(record.id);
+      }
+      phase = 'done';
+      history.push('Resumed from the checkpoint and saved the remaining partition.');
+      render(`Complete. Reused ${replayed.size} saved records and added ${saved.size - replayed.size} new records. The output has ${saved.size} distinct record IDs.`);
+      get('reset').focus();
+    });
+
+    get('reset').addEventListener('click', () => {
+      reset();
+      get('save').focus();
+    });
+    reset();
+  </script>
+</body>
+</html>
