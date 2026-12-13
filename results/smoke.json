@@ -1,0 +1,51 @@
+{
+  "workload": {
+    "partitions": 4,
+    "per_partition": 100,
+    "batch": 20,
+    "seed": 731
+  },
+  "rows": 400,
+  "environment": {
+    "os": "Windows",
+    "release": "11",
+    "machine": "AMD64",
+    "logical_cpus": 12,
+    "python": "3.12.3",
+    "sqlite": "3.46.0"
+  },
+  "seconds": {
+    "control": 0.26588,
+    "interrupted": 0.205824,
+    "resume": 0.237395,
+    "replay": 0.177444
+  },
+  "crash": {
+    "committed_batches": 9,
+    "interrupted_partition": 1,
+    "uncommitted_inserts": 10,
+    "committed_rows": 180,
+    "partition_offsets": [
+      60,
+      40,
+      40,
+      40
+    ]
+  },
+  "new_on_resume": 220,
+  "new_on_replay": 0,
+  "after_resume": {
+    "matching": 400,
+    "missing": 0,
+    "extra": 0,
+    "wrong_value": 0,
+    "duplicate_keys": 0
+  },
+  "after_replay": {
+    "matching": 400,
+    "missing": 0,
+    "extra": 0,
+    "wrong_value": 0,
+    "duplicate_keys": 0
+  }
+}

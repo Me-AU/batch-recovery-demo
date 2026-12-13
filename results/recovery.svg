@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="584" viewBox="0 0 960 584" role="img" aria-labelledby="title desc">
+<title id="title">Recovery by partition for 1,000,000 synthetic SQLite rows</title>
+<desc id="desc">The writer stops after 495,000 committed rows. The restart recovers 505,000. The hatched interruption segment is retried as part of recovery.</desc>
+<defs>
+<pattern id="retry" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+<rect width="6" height="6" fill="#f9dc94"/><path d="M0 0 V6" stroke="#9c471c" stroke-width="3"/>
+</pattern>
+</defs>
+<rect width="960" height="584" rx="18" fill="#f4f7fa"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#143047">
+<text x="42" y="43" font-size="15" letter-spacing="2" font-weight="700" fill="#006b64">SYNTHETIC WORKLOAD  /  SQLITE</text>
+<text x="42" y="90" font-size="35" font-weight="700">1,000,000 rows after restart</text>
+<text x="42" y="124" font-size="18">A process exit interrupted partition 3 with 2,500 inserts still uncommitted.</text>
+<rect x="42" y="149" width="18" height="18" rx="2" fill="#123c53"/>
+<text x="68" y="164" font-size="16">Committed before exit</text>
+<rect x="295" y="149" width="18" height="18" rx="2" fill="#2ca89b"/>
+<text x="321" y="164" font-size="16">Written on restart</text>
+<rect x="550" y="149" width="18" height="18" rx="2" fill="url(#retry)"/>
+<text x="576" y="164" font-size="16">Retried within restart</text>
+<text x="42" y="208" font-size="16">P0</text>
+<rect x="88" y="193" width="606" height="19" fill="#2ca89b"/>
+<rect x="88" y="193" width="315.12" height="19" fill="#123c53"/>
+<text x="718" y="208" font-size="16" font-family="Consolas, monospace">65,000 + 60,000</text>
+<text x="42" y="243" font-size="16">P1</text>
+<rect x="88" y="228" width="606" height="19" fill="#2ca89b"/>
+<rect x="88" y="228" width="315.12" height="19" fill="#123c53"/>
+<text x="718" y="243" font-size="16" font-family="Consolas, monospace">65,000 + 60,000</text>
+<text x="42" y="278" font-size="16">P2</text>
+<rect x="88" y="263" width="606" height="19" fill="#2ca89b"/>
+<rect x="88" y="263" width="315.12" height="19" fill="#123c53"/>
+<text x="718" y="278" font-size="16" font-family="Consolas, monospace">65,000 + 60,000</text>
+<text x="42" y="313" font-size="16">P3</text>
+<rect x="88" y="298" width="606" height="19" fill="#2ca89b"/>
+<rect x="88" y="298" width="290.88" height="19" fill="#123c53"/>
+<text x="718" y="313" font-size="16" font-family="Consolas, monospace">60,000 + 65,000</text>
+<rect x="378.88" y="298" width="12.12" height="19" fill="url(#retry)"/>
+<text x="42" y="348" font-size="16">P4</text>
+<rect x="88" y="333" width="606" height="19" fill="#2ca89b"/>
+<rect x="88" y="333" width="290.88" height="19" fill="#123c53"/>
+<text x="718" y="348" font-size="16" font-family="Consolas, monospace">60,000 + 65,000</text>
+<text x="42" y="383" font-size="16">P5</text>
+<rect x="88" y="368" width="606" height="19" fill="#2ca89b"/>
+<rect x="88" y="368" width="290.88" height="19" fill="#123c53"/>
+<text x="718" y="383" font-size="16" font-family="Consolas, monospace">60,000 + 65,000</text>
+<text x="42" y="418" font-size="16">P6</text>
+<rect x="88" y="403" width="606" height="19" fill="#2ca89b"/>
+<rect x="88" y="403" width="290.88" height="19" fill="#123c53"/>
+<text x="718" y="418" font-size="16" font-family="Consolas, monospace">60,000 + 65,000</text>
+<text x="42" y="453" font-size="16">P7</text>
+<rect x="88" y="438" width="606" height="19" fill="#2ca89b"/>
+<rect x="88" y="438" width="290.88" height="19" fill="#123c53"/>
+<text x="718" y="453" font-size="16" font-family="Consolas, monospace">60,000 + 65,000</text>
+<path d="M42 495 H918" stroke="#ccd7dc"/>
+<text x="42" y="525" font-size="16">Already committed</text>
+<text x="42" y="561" font-size="28" font-weight="700">495,000</text>
+<text x="337" y="525" font-size="16">Added on restart</text>
+<text x="337" y="561" font-size="28" font-weight="700">505,000</text>
+<text x="646" y="525" font-size="16">Added on replay</text>
+<text x="646" y="561" font-size="28" font-weight="700">0</text>
+</g>
+</svg>

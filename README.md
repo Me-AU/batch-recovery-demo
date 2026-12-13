@@ -1,12 +1,10 @@
 # Recovering a batch job
 
-This standalone example demonstrates a durable checkpoint for a batch job. It reads six fabricated records, commits them to SQLite in batches, and resumes by skipping saved record IDs. It illustrates the recovery pattern with an independent implementation.
-
-Open [the interactive walkthrough](index.html) locally for a visual explanation. Run the commands below to see the checkpoint persist across separate processes.
+What survives if a writer stops halfway through a transaction? In a run of **one million synthetic rows**, a restart reused 495,000 committed rows and wrote the remaining 505,000. Every key and value matched an uninterrupted run. A final replay added zero rows.
 
 ## Run the example
 
-Use Python 3.10 or later. Run these commands from this folder. The example uses only the standard library.
+Use Python 3.10 or later from this directory. Both examples use only the standard library. Start with an unused SQLite filename. [Open the interactive walkthrough](index.html) by saving it and opening it in a browser, or use these commands to try a real checkpoint.
 
 ```sh
 python batch_recovery.py sample.csv demo.sqlite --max-batches 1
@@ -20,4 +18,35 @@ python batch_recovery.py sample.csv demo.sqlite
 | Resume | 3 | 3 | 6 |
 | Replay | 6 | 0 | 6 |
 
-The SQLite file stores completed records and a fingerprint of the input. Each batch commits as a transaction. A checkpoint rejects an altered input so a restart cannot quietly mix snapshots. Pick a new SQLite filename to start a fresh example.
+The six-row example fingerprints the CSV and commits IDs with partition names in groups of three. A different input is rejected against the same checkpoint. The HTML walkthrough illustrates how an in-memory record is lost at interruption.
+
+## Interrupt a transaction
+
+The [benchmark](benchmark.py) takes a different approach for generated, ordered data. A single writer works through multiple partitions in turn. It buffers a batch, writes its rows and advances the corresponding partition cursor in **one SQLite transaction**. Each row has a composite primary key of partition and ordinal, plus a deterministic payload derived from the seed.
+
+In the measured run, the writer committed 99 batches of 5,000 rows. During batch 100, a child process exited abruptly after 2,500 inserts, before commit. Partition 3 still pointed at ordinal 60,000. The restart generated those 2,500 rows again as part of its first unfinished batch for that partition.
+
+![Eight partitions, with 495,000 rows committed before exit and 505,000 rows written on restart. A hatched section marks the 2,500 retried inserts in partition 3.](results/recovery.svg)
+
+The final comparison streams both databases in key order and checks every payload after recovery and again after replay. Both comparisons found **zero missing keys, extra keys or mismatched values**. The database enforces unique keys. A negative test changes one key and one value to check that the comparison catches both.
+
+### Reproduce the runs
+
+```sh
+python -m unittest -v
+python benchmark.py
+python benchmark.py --partitions 8 --per-partition 125000 --batch 5000 --seed 731
+```
+
+The default is a **400-row smoke test** with 4 partitions of 100 rows. The writer commits 180 rows before interruption and resumes with 220. Each benchmark prints JSON and removes its two temporary databases. To place them on a specific drive, append `--scratch` followed by an existing directory on that drive. Use a whole number of batches per partition.
+
+| Synthetic run | Control | Interrupted writer | Resume | Replay | New on replay |
+|---|---:|---:|---:|---:|---:|
+| [400 rows](results/smoke.json) | 0.266 s | 0.206 s | 0.237 s | 0.177 s | 0 |
+| [1,000,000 rows](results/million.json) | 3.317 s | 1.706 s | 1.755 s | 0.177 s | 0 |
+
+Each timing is one local measurement including child startup and exit. Schema creation and result comparisons are excluded. The interrupted writer covers only the first portion of the workload. I used Windows 11, an Intel Core i5-11400H, 16 GB RAM, NVMe storage, Python 3.12.3 and SQLite 3.46.0. Timings vary with hardware and load. Regenerate the figure with `python render_report.py results/million.json results/recovery.svg`.
+
+### Scope
+
+I built this independent experiment to illustrate recovery decisions from my [data collection work](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md). The benchmark uses local generated data, a fixed input order, a single writer and a forced process exit. It measures SQLite work on this machine. It does not test power loss, network throughput, concurrent writers or external delivery guarantees.
