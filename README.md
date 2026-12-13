@@ -1,6 +1,8 @@
 # Recovering a batch job
 
-What survives if a writer stops halfway through a transaction? In a run of **one million synthetic rows**, a restart reused 495,000 committed rows and wrote the remaining 505,000. Every key and value matched an uninterrupted run. A final replay added zero rows.
+In a run of **one million synthetic rows**, a restart reused 495,000 committed rows and wrote the remaining 505,000. Every key and value matched an uninterrupted run. A final replay added zero rows.
+
+I designed collection pipelines where several requests could be in flight while earlier results were still being saved. I built this separate SQLite experiment to test a specific recovery decision. What happens if the writer stops between inserting a row and advancing the checkpoint?
 
 ## Run the example
 
