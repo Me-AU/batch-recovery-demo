@@ -2,15 +2,17 @@
 
 <a name="recovering-a-batch-job"></a>
 
-I stopped a SQLite writer partway through a **million-row synthetic run**, restarted it and compared every key and value against a clean run. The two databases matched. Running the job again added zero rows.
+A research pipeline I built saved **4,210,184 rows** across two cohorts. If a worker stopped halfway through a state, how much of its work could we keep?
 
-I built this experiment after [a client collection project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md) that saved **4,210,184 rows** across two cohorts. On that project I split requests by state, ran them concurrently and used the URLs already saved in each output file to resume work.
+For [the client collection project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md), I split inputs by state and ran requests concurrently. On restart I read the URLs in that state’s output file and queued the outstanding work. A response still in memory could require a second request. The row count measures saved records across files that can overlap.
 
-**[Try an interruption](https://me-au.github.io/engineering-case-studies/batch.html)** · [Inspect the benchmark results](results/million.json)
+I built a **separate SQLite experiment** to test what survives a process exit. I interrupted a writer, restarted it and compared all **1,000,000 synthetic rows** against a clean run. Every key and value matched. Running the job again added zero rows.
+
+**[See how the client datasets were assembled](https://me-au.github.io/engineering-case-studies/story-data.html)** · [Try an interruption](https://me-au.github.io/engineering-case-studies/batch.html) · [Inspect the benchmark results](results/million.json)
 
 [![Python tests](https://github.com/Me-AU/batch-recovery-demo/actions/workflows/tests.yml/badge.svg)](https://github.com/Me-AU/batch-recovery-demo/actions/workflows/tests.yml)
 
-In the SQLite test, the interruption came after 495,000 rows had committed and another 2,500 inserts were still in flight. The restart wrote the remaining 505,000 rows, including those 2,500.
+The restart reused 495,000 committed rows and wrote 505,000. Those 505,000 **include** the 2,500 inserts the writer attempted just before it exited. Counting the retries as additional output would overstate the result.
 
 ## Run the example
 
