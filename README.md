@@ -2,15 +2,15 @@
 
 <a name="recovering-a-batch-job"></a>
 
-A client research pipeline I built saved **4,210,184 rows** across two cohorts. I partitioned inputs by state, ran requests concurrently and used saved records to decide where to restart. The [project account](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md) explains the original file-based design and how I counted the output.
+I stopped a SQLite writer partway through a **million-row synthetic run**, restarted it and compared every key and value against a clean run. The two databases matched. Running the job again added zero rows.
+
+I built this experiment after [a client collection project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md) that saved **4,210,184 rows** across two cohorts. On that project I split requests by state, ran them concurrently and used the URLs already saved in each output file to resume work.
 
 **[Try an interruption](https://me-au.github.io/engineering-case-studies/batch.html)** · [Inspect the benchmark results](results/million.json)
 
 [![Python tests](https://github.com/Me-AU/batch-recovery-demo/actions/workflows/tests.yml/badge.svg)](https://github.com/Me-AU/batch-recovery-demo/actions/workflows/tests.yml)
 
-For this separate SQLite experiment, I wanted a precise answer to one question. If a process exits between writing a row and advancing its checkpoint, what survives?
-
-I interrupted a SQLite writer during a run of **one million synthetic rows**. The restart reused 495,000 committed rows and wrote the remaining 505,000. I compared every key and value against an uninterrupted run. All matched, and replay added zero rows.
+In the SQLite test, the interruption came after 495,000 rows had committed and another 2,500 inserts were still in flight. The restart wrote the remaining 505,000 rows, including those 2,500.
 
 ## Run the example
 
