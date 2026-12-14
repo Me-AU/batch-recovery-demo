@@ -1,8 +1,12 @@
-# Recovering a batch job
+# Recovering a batch job after a process exits
 
-In a run of **one million synthetic rows**, a restart reused 495,000 committed rows and wrote the remaining 505,000. Every key and value matched an uninterrupted run. A final replay added zero rows.
+<a name="recovering-a-batch-job"></a>
 
-I designed collection pipelines where several requests could be in flight while earlier results were still being saved. I built this separate SQLite experiment to test a specific recovery decision. What happens if the writer stops between inserting a row and advancing the checkpoint?
+I built a data collection pipeline that saved **4,210,184 rows across two cohorts**. I split the work by state, ran retrieval concurrently and resumed each partition from saved URLs. The [original collection case](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md) explains how I counted the rows and what could go wrong if a previous output file was unreadable.
+
+For this separate experiment, I wanted a precise answer to one question. If a process exits between writing a row and advancing its checkpoint, what survives?
+
+I interrupted a SQLite writer during a run of **one million synthetic rows**. The restart reused 495,000 committed rows and wrote the remaining 505,000. I compared every key and value against an uninterrupted run. All matched, and replay added zero rows.
 
 ## Run the example
 
