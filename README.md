@@ -2,7 +2,7 @@
 
 <a name="recovering-a-batch-job"></a>
 
-A research pipeline I built saved **4,210,184 rows** across two cohorts. If a worker stopped halfway through a state, how much of its work could we keep?
+A multi-state research pipeline I built saved **4,210,184 rows** across two cohorts. The collector could skip URLs already on disk. I wanted to know exactly what a writer would lose if it stopped halfway through a transaction, so I built this separate SQLite experiment.
 
 For [the client collection project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md), I split inputs by state and ran requests concurrently. On restart I read the URLs in that state’s output file and queued the outstanding work. A response still in memory could require a second request. The row count measures saved records across files that can overlap.
 
