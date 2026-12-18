@@ -2,11 +2,11 @@
 
 <a name="recovering-a-batch-job"></a>
 
-A lender needed filterable property and mortgage records by state. I built a pipeline that saved **4,210,184** rows across two cohorts and let each state resume independently.
+**I stopped a SQLite writer halfway through a batch of 5,000 inserts.** After restarting it, I compared all **1,000,000 synthetic rows** with an uninterrupted run. Every key and value matched. Replaying the job added zero rows.
 
-On [the client project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md), I ran requests concurrently and checked the URLs already in each state file before queuing the remaining requests. A response still in memory might have to be fetched again. The counts describe rows in files, with possible overlap across cohorts.
+I wanted to test a recovery problem I encountered on [a lender’s market research project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md). I built a concurrent pipeline that saved **4,210,184 rows** of property and mortgage data across two potentially overlapping cohorts. Each state could resume from the URLs in its own output file. A worker could still lose a response it had fetched but had yet to save.
 
-**How much work survives a crash?** I built a separate SQLite experiment to answer that question. I interrupted a writer mid-batch, restarted it and compared **1,000,000 synthetic rows** against a clean run. Every key and value matched. Running the job again added zero rows.
+In this separate Python experiment, SQLite commits each batch and its checkpoint together. Interrupt the writer to see exactly where recovery begins.
 
 **[See how the client datasets were assembled](https://me-au.github.io/engineering-case-studies/story-data.html)** · [Try an interruption](https://me-au.github.io/engineering-case-studies/batch.html) · [Inspect the benchmark results](results/million.json)
 
