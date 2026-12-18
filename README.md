@@ -2,9 +2,9 @@
 
 <a name="recovering-a-batch-job"></a>
 
-A multi-state research pipeline I built saved **4,210,184 rows** across two cohorts. The collector could skip URLs already on disk. I wanted to know exactly what a writer would lose if it stopped halfway through a transaction, so I built this separate SQLite experiment.
+A lender needed property and mortgage research organized by state. My pipeline saved **4,210,184 rows** across two cohorts. If one worker stopped, the other states could finish. The question for a restart was how much work the interrupted worker could safely skip.
 
-For [the client collection project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md), I split inputs by state and ran requests concurrently. On restart I read the URLs in that state’s output file and queued the outstanding work. A response still in memory could require a second request. The row count measures saved records across files that can overlap.
+On [the client project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md), I ran requests concurrently and used the URLs already in each state file to resume. A response still in memory might have to be fetched again. The counts describe rows in files, with possible overlap across cohorts.
 
 I built a **separate SQLite experiment** to test what survives a process exit. I interrupted a writer, restarted it and compared all **1,000,000 synthetic rows** against a clean run. Every key and value matched. Running the job again added zero rows.
 
