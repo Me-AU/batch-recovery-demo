@@ -2,11 +2,11 @@
 
 <a name="recovering-a-batch-job"></a>
 
-A lender needed property and mortgage research organized by state. My pipeline saved **4,210,184 rows** across two cohorts. If one worker stopped, the other states could finish. The question for a restart was how much work the interrupted worker could safely skip.
+A lender needed filterable property and mortgage records by state. I built a pipeline that saved **4,210,184** rows across two cohorts and let each state resume independently.
 
-On [the client project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md), I ran requests concurrently and used the URLs already in each state file to resume. A response still in memory might have to be fetched again. The counts describe rows in files, with possible overlap across cohorts.
+On [the client project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md), I ran requests concurrently and checked the URLs already in each state file before queuing the remaining requests. A response still in memory might have to be fetched again. The counts describe rows in files, with possible overlap across cohorts.
 
-I built a **separate SQLite experiment** to test what survives a process exit. I interrupted a writer, restarted it and compared all **1,000,000 synthetic rows** against a clean run. Every key and value matched. Running the job again added zero rows.
+**How much work survives a crash?** I built a separate SQLite experiment to answer that question. I interrupted a writer mid-batch, restarted it and compared **1,000,000 synthetic rows** against a clean run. Every key and value matched. Running the job again added zero rows.
 
 **[See how the client datasets were assembled](https://me-au.github.io/engineering-case-studies/story-data.html)** · [Try an interruption](https://me-au.github.io/engineering-case-studies/batch.html) · [Inspect the benchmark results](results/million.json)
 
