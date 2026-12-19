@@ -1,14 +1,12 @@
-# Recovering a million-row SQLite batch after a crash
-
-<a name="recovering-a-batch-job-after-a-process-exits"></a>
+# Recovering a batch job after a process exits
 
 <a name="recovering-a-batch-job"></a>
 
-I interrupted a SQLite writer after 2,500 inserts in a batch of 5,000. **All one million synthetic rows matched an uninterrupted run** after recovery, down to each key and value. Replaying the job added zero rows.
+**I stopped a SQLite writer halfway through a batch of 5,000 inserts.** After restarting it, I compared all **1,000,000 synthetic rows** with an uninterrupted run. Every key and value matched. Replaying the job added zero rows.
 
-The recovery question came from [a lender’s market research project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md). I built a concurrent pipeline that saved **4,210,184 property and mortgage rows** across two potentially overlapping cohorts. Each state resumed from URLs in its own output file. A response still in memory when the worker stopped could require another request.
+I wanted to test a recovery problem I encountered on [a lender’s market research project](https://github.com/Me-AU/engineering-case-studies/blob/main/cases/batch-recovery.md). I built a concurrent pipeline that saved **4,210,184 rows** of property and mortgage data across two potentially overlapping cohorts. Each state could resume from the URLs in its own output file. A worker could still lose a response it had fetched but had yet to save.
 
-For this separate Python experiment, I put each batch and its checkpoint in one SQLite transaction. The last committed checkpoint tells a new worker exactly where to resume.
+In this separate Python experiment, SQLite commits each batch and its checkpoint together. Interrupt the writer to see exactly where recovery begins.
 
 **[See how the client datasets were assembled](https://me-au.github.io/engineering-case-studies/story-data.html)** · [Try an interruption](https://me-au.github.io/engineering-case-studies/batch.html) · [Inspect the benchmark results](results/million.json)
 
